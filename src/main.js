@@ -270,6 +270,8 @@ set hass(hass) {
   if (this.weather && !this.forecastSubscriber) {
     this.subscribeForecastEvents();
   }
+
+  this.scheduleChartThemeRefresh();
 }
 
 subscribeForecastEvents() {
@@ -297,16 +299,57 @@ subscribeForecastEvents() {
     return (this.weather.attributes.supported_features & feature) !== 0;
   }
 
+  getChartThemeColors() {
+    const card = this.shadowRoot && this.shadowRoot.querySelector('ha-card');
+    const style = getComputedStyle(card || this);
+
+    return {
+      background: style.getPropertyValue('--card-background-color').trim(),
+      text: style.getPropertyValue('--primary-text-color').trim(),
+      divider: style.getPropertyValue('--divider-color').trim(),
+    };
+  }
+
+  scheduleChartThemeRefresh() {
+    if (!this.forecastChart || this._themeRefreshScheduled) {
+      return;
+    }
+
+    this._themeRefreshScheduled = true;
+    requestAnimationFrame(() => {
+      this._themeRefreshScheduled = false;
+      if (!this.isConnected || !this.forecastChart) {
+        return;
+      }
+
+      const colors = this.getChartThemeColors();
+      if (!this._chartThemeColors || Object.keys(colors).some((key) => colors[key] !== this._chartThemeColors[key])) {
+        this.drawChart();
+      }
+    });
+  }
+
   constructor() {
     super();
     this.resizeObserver = null;
     this.resizeInitialized = false;
+    this._chartThemeColors = null;
+    this._themeRefreshScheduled = false;
+    this._onSystemColorSchemeChange = () => this.scheduleChartThemeRefresh();
   }
 
   connectedCallback() {
     super.connectedCallback();
     if (!this.resizeInitialized) {
       this.delayedAttachResizeObserver();
+    }
+    if (!this._systemColorScheme) {
+      this._systemColorScheme = window.matchMedia('(prefers-color-scheme: dark)');
+      if (this._systemColorScheme.addEventListener) {
+        this._systemColorScheme.addEventListener('change', this._onSystemColorSchemeChange);
+      } else {
+        this._systemColorScheme.addListener(this._onSystemColorSchemeChange);
+      }
     }
   }
 
@@ -320,6 +363,14 @@ subscribeForecastEvents() {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.detachResizeObserver();
+    if (this._systemColorScheme) {
+      if (this._systemColorScheme.removeEventListener) {
+        this._systemColorScheme.removeEventListener('change', this._onSystemColorSchemeChange);
+      } else {
+        this._systemColorScheme.removeListener(this._onSystemColorSchemeChange);
+      }
+      this._systemColorScheme = null;
+    }
     if (this.forecastSubscriber) {
       this.forecastSubscriber.then((unsub) => unsub());
     }
@@ -670,10 +721,11 @@ drawChart({ config, language, weather, forecastItems } = this) {
   }
   const data = this.computeForecastData();
 
-  var style = getComputedStyle(document.body);
-  var backgroundColor = style.getPropertyValue('--card-background-color');
-  var textColor = style.getPropertyValue('--primary-text-color');
-  var dividerColor = style.getPropertyValue('--divider-color');
+  const chartThemeColors = this.getChartThemeColors();
+  const backgroundColor = chartThemeColors.background;
+  const textColor = chartThemeColors.text;
+  const dividerColor = chartThemeColors.divider;
+  this._chartThemeColors = chartThemeColors;
   const canvas = this.renderRoot.querySelector('#forecastChart');
   if (!canvas) {
     requestAnimationFrame(() => this.drawChart());
