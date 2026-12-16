@@ -343,6 +343,7 @@ subscribeForecastEvents() {
     if (!this.resizeInitialized) {
       this.delayedAttachResizeObserver();
     }
+    this.observeThemeChanges();
     if (!this._systemColorScheme) {
       this._systemColorScheme = window.matchMedia('(prefers-color-scheme: dark)');
       if (this._systemColorScheme.addEventListener) {
@@ -350,6 +351,23 @@ subscribeForecastEvents() {
       } else {
         this._systemColorScheme.addListener(this._onSystemColorSchemeChange);
       }
+    }
+  }
+
+  observeThemeChanges() {
+    this._themeObserver = new MutationObserver(() => this.scheduleChartThemeRefresh());
+
+    let node = this;
+    while (node) {
+      if (node instanceof Element) {
+        this._themeObserver.observe(node, {
+          attributes: true,
+          attributeFilter: ['class', 'style'],
+        });
+      }
+
+      const root = node.getRootNode();
+      node = root instanceof ShadowRoot ? root.host : node.parentElement;
     }
   }
 
@@ -363,6 +381,10 @@ subscribeForecastEvents() {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.detachResizeObserver();
+    if (this._themeObserver) {
+      this._themeObserver.disconnect();
+      this._themeObserver = null;
+    }
     if (this._systemColorScheme) {
       if (this._systemColorScheme.removeEventListener) {
         this._systemColorScheme.removeEventListener('change', this._onSystemColorSchemeChange);
@@ -814,6 +836,9 @@ drawChart({ config, language, weather, forecastItems } = this) {
   ];
 
   const chart_text_color = (config.forecast.chart_text_color === 'auto') ? textColor : config.forecast.chart_text_color;
+  const chartDateTimeColor = config.forecast.chart_datetime_color === 'primary-text-color'
+    ? textColor
+    : config.forecast.chart_datetime_color || textColor;
 
   if (config.forecast.style === 'style2') {
     datasets[0].datalabels = {
@@ -879,7 +904,7 @@ drawChart({ config, language, weather, forecastItems } = this) {
           },
           ticks: {
               maxRotation: 0,
-              color: config.forecast.chart_datetime_color || textColor,
+              color: chartDateTimeColor,
               padding: config.forecast.precipitation_type === 'rainfall' && config.forecast.show_probability && config.forecast.type !== 'hourly' ? 4 : 10,
               callback: function (value, index, values) {
                   var datetime = this.getLabelForValue(value);
