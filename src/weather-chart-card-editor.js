@@ -209,6 +209,10 @@ class WeatherChartCardEditor extends LitElement {
   }
 
   render() {
+    if (!this._config) {
+      return html``;
+    }
+
     if (this._config && this._config.entity !== this._entity) {
       this._entity = this._config.entity;
     }
@@ -266,8 +270,40 @@ class WeatherChartCardEditor extends LitElement {
           display: flex;
           align-items: center;
         }
-        .radio-group label {
-          margin-left: 4px;
+        .radio-option {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          margin-right: 12px;
+        }
+        .editor-select {
+          box-sizing: border-box;
+          width: 100%;
+          min-height: 40px;
+          padding: 8px 12px;
+          border: 1px solid var(--outline-color, #777);
+          border-radius: 4px;
+          background: var(--card-background-color, var(--primary-background-color, #fff));
+          color: var(--primary-text-color, #111);
+          font: inherit;
+        }
+        .editor-tab {
+          padding: 8px 12px;
+          border: 0;
+          border-radius: 4px 4px 0 0;
+          background: transparent;
+          color: var(--primary-text-color, #111);
+          font: inherit;
+          cursor: pointer;
+        }
+        .editor-tab[aria-pressed="true"] {
+          border-bottom: 2px solid var(--primary-color, #03a9f4);
+        }
+        .editor-tab:focus-visible,
+        .editor-select:focus-visible,
+        .radio-option input:focus-visible {
+          outline: 2px solid var(--primary-color, #03a9f4);
+          outline-offset: 2px;
         }
 	div.buttons-container {
           border-bottom: 2px solid #ccc;
@@ -286,17 +322,20 @@ class WeatherChartCardEditor extends LitElement {
       </style>
       <div>
       <div class="textfield-container">
-<ha-select
-  naturalMenuWidth
-  fixedMenuPosition
-  label="Entity"
-  .configValue=${'entity'}
-  .value=${this._entity}
-  @change=${(e) => this._EntityChanged(e, 'entity')}
-  @closed=${(ev) => ev.stopPropagation()}
->
-  ${this.entities.map((entity) => html`<ha-list-item .value=${entity}>${entity}</ha-list-item>`)}
-</ha-select>
+        <label>
+          Weather entity
+          <select
+            class="editor-select"
+            aria-label="Weather entity"
+            .value=${this._entity}
+            @change=${(e) => this._EntityChanged(e, 'entity')}
+          >
+            <option value="" ?selected=${!this._entity}>Select a weather entity</option>
+            ${this.entities.map((entity) => html`
+              <option value=${entity} ?selected=${entity === this._entity}>${entity}</option>
+            `)}
+          </select>
+        </label>
       <ha-textfield
         label="Title"
         .value="${this._config.title || ''}"
@@ -307,64 +346,64 @@ class WeatherChartCardEditor extends LitElement {
       <h5>Forecast type:</h5>
 
       <div class="radio-group">
-        <ha-radio
-          name="type"
+        <label class="radio-option">
+          <input
+          type="radio"
+          name="forecast-type"
           value="daily"
           @change="${this._handleTypeChange}"
-          .checked="${forecastConfig.type === 'daily'}"
-        ></ha-radio>
-        <label class="check-label">
+          .checked=${forecastConfig.type === 'daily'}
+          >
           Daily forecast
         </label>
       </div>
 
       <div class="radio-group">
-        <ha-radio
-          name="type"
+        <label class="radio-option">
+          <input
+          type="radio"
+          name="forecast-type"
           value="hourly"
           @change="${this._handleTypeChange}"
-          .checked="${forecastConfig.type === 'hourly'}"
-        ></ha-radio>
-        <label class="check-label">
+          .checked=${forecastConfig.type === 'hourly'}
+          >
           Hourly forecast
         </label>
       </div>
 
       <h5>Chart style:</h5>
       <div class="radio-container">
-        <div class="switch-right">
-          <ha-radio
-            name="style"
+        <label class="radio-option">
+          <input
+            type="radio"
+            name="chart-style"
             value="style1"
             @change="${this._handleStyleChange}"
-            .checked="${forecastConfig.style === 'style1'}"
-          ></ha-radio>
-          <label class="check-label">
-            Chart style 1
-          </label>
-        </div>
+            .checked=${forecastConfig.style === 'style1'}
+          >
+          Chart style 1
+        </label>
 
-        <div class="switch-right">
-          <ha-radio
-            name="style"
+        <label class="radio-option">
+          <input
+            type="radio"
+            name="chart-style"
             value="style2"
             @change="${this._handleStyleChange}"
-            .checked="${forecastConfig.style === 'style2'}"
-          ></ha-radio>
-          <label class="check-label">
-            Chart style 2
-          </label>
-        </div>
+            .checked=${forecastConfig.style === 'style2'}
+          >
+          Chart style 2
+        </label>
       </div>
 
         <!-- Buttons to switch between pages -->
        <h4>Settings:</h4>
-       <div class="buttons-container">
-         <mwc-button @click="${() => this.showPage('card')}">Main</mwc-button>
-         <mwc-button @click="${() => this.showPage('forecast')}">Forecast</mwc-button>
-         <mwc-button @click="${() => this.showPage('units')}">Units</mwc-button>
-         <mwc-button @click="${() => this.showPage('alternate')}">Alternate entities</mwc-button>
-       </div>
+       <nav class="buttons-container" aria-label="Settings">
+         <button type="button" class="editor-tab" aria-pressed=${this.currentPage === 'card'} @click="${() => this.showPage('card')}">Main</button>
+         <button type="button" class="editor-tab" aria-pressed=${this.currentPage === 'forecast'} @click="${() => this.showPage('forecast')}">Forecast</button>
+         <button type="button" class="editor-tab" aria-pressed=${this.currentPage === 'units'} @click="${() => this.showPage('units')}">Units</button>
+         <button type="button" class="editor-tab" aria-pressed=${this.currentPage === 'alternate'} @click="${() => this.showPage('alternate')}">Alternate entities</button>
+       </nav>
 
         <!-- Card Settings Page -->
         <div class="page-container ${this.currentPage === 'card' ? 'active' : ''}">
@@ -594,24 +633,26 @@ class WeatherChartCardEditor extends LitElement {
                 </label>
               </div>
               <div class="switch-right radio-container" style="${this._config.animated_icons ? 'display: flex;' : 'display: none;'}">
-                  <ha-radio
-                    name="icon_style"
-                    value="style1"
-                    @change="${this._handleIconStyleChange}"
-                    .checked="${this._config.icon_style === 'style1'}"
-                  ></ha-radio>
-                  <label class="check-label">
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="icon-style"
+                      value="style1"
+                      @change="${this._handleIconStyleChange}"
+                      .checked=${this._config.icon_style === 'style1'}
+                    >
                     Style 1
                   </label>
                 </div>
               <div class="switch-right radio-container" style="${this._config.animated_icons ? 'display: flex;' : 'display: none;'}">
-                  <ha-radio
-                    name="icon_style"
-                    value="style2"
-                    @change="${this._handleIconStyleChange}"
-                    .checked="${this._config.icon_style === 'style2'}"
-                  ></ha-radio>
-                  <label class="check-label">
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="icon-style"
+                      value="style2"
+                      @change="${this._handleIconStyleChange}"
+                      .checked=${this._config.icon_style === 'style2'}
+                    >
                     Style 2
                   </label>
                 </div>
@@ -634,40 +675,38 @@ class WeatherChartCardEditor extends LitElement {
           .value="${this._config.icons || ''}"
           @change="${(e) => this._valueChanged(e, 'icons')}"
         ></ha-textfield>
-         <ha-select
-           naturalMenuWidth
-           fixedMenuPosition
-           label="Select custom language"
-           .configValue=${''}
-           .value=${this._config.locale}
-           @change=${(e) => this._valueChanged(e, 'locale')}
-           @closed=${(ev) => ev.stopPropagation()}
-         >
-           <ha-list-item .value=${''}>HA Default</ha-list-item>
-           <ha-list-item .value=${'bg'}>Bulgarian</ha-list-item>
-           <ha-list-item .value=${'ca'}>Catalan</ha-list-item>
-           <ha-list-item .value=${'cs'}>Czech</ha-list-item>
-           <ha-list-item .value=${'da'}>Danish</ha-list-item>
-           <ha-list-item .value=${'nl'}>Dutch</ha-list-item>
-           <ha-list-item .value=${'en'}>English</ha-list-item>
-           <ha-list-item .value=${'fi'}>Finnish</ha-list-item>
-           <ha-list-item .value=${'fr'}>French</ha-list-item>
-           <ha-list-item .value=${'de'}>German</ha-list-item>
-           <ha-list-item .value=${'el'}>Greek</ha-list-item>
-           <ha-list-item .value=${'hu'}>Hungarian</ha-list-item>
-           <ha-list-item .value=${'it'}>Italian</ha-list-item>
-           <ha-list-item .value=${'lt'}>Lithuanian</ha-list-item>
-           <ha-list-item .value=${'no'}>Norwegian</ha-list-item>
-           <ha-list-item .value=${'pl'}>Polish</ha-list-item>
-           <ha-list-item .value=${'pt'}>Portuguese</ha-list-item>
-           <ha-list-item .value=${'ro'}>Romanian</ha-list-item>
-           <ha-list-item .value=${'ru'}>Russian</ha-list-item>
-           <ha-list-item .value=${'sk'}>Slovak</ha-list-item>
-           <ha-list-item .value=${'es'}>Spanish</ha-list-item>
-           <ha-list-item .value=${'sv'}>Swedish</ha-list-item>
-	   <ha-list-item .value=${'uk'}>Ukrainian</ha-list-item>
-    	   <ha-list-item .value=${'ko'}>한국어</ha-list-item>
-        </ha-select>
+         <label>
+           Select custom language
+           <select
+             class="editor-select"
+             @change=${(e) => this._valueChanged(e, 'locale')}
+           >
+             <option value="" ?selected=${!this._config.locale}>HA Default</option>
+             <option value="bg" ?selected=${this._config.locale === 'bg'}>Bulgarian</option>
+             <option value="ca" ?selected=${this._config.locale === 'ca'}>Catalan</option>
+             <option value="cs" ?selected=${this._config.locale === 'cs'}>Czech</option>
+             <option value="da" ?selected=${this._config.locale === 'da'}>Danish</option>
+             <option value="nl" ?selected=${this._config.locale === 'nl'}>Dutch</option>
+             <option value="en" ?selected=${this._config.locale === 'en'}>English</option>
+             <option value="fi" ?selected=${this._config.locale === 'fi'}>Finnish</option>
+             <option value="fr" ?selected=${this._config.locale === 'fr'}>French</option>
+             <option value="de" ?selected=${this._config.locale === 'de'}>German</option>
+             <option value="el" ?selected=${this._config.locale === 'el'}>Greek</option>
+             <option value="hu" ?selected=${this._config.locale === 'hu'}>Hungarian</option>
+             <option value="it" ?selected=${this._config.locale === 'it'}>Italian</option>
+             <option value="lt" ?selected=${this._config.locale === 'lt'}>Lithuanian</option>
+             <option value="no" ?selected=${this._config.locale === 'no'}>Norwegian</option>
+             <option value="pl" ?selected=${this._config.locale === 'pl'}>Polish</option>
+             <option value="pt" ?selected=${this._config.locale === 'pt'}>Portuguese</option>
+             <option value="ro" ?selected=${this._config.locale === 'ro'}>Romanian</option>
+             <option value="ru" ?selected=${this._config.locale === 'ru'}>Russian</option>
+             <option value="sk" ?selected=${this._config.locale === 'sk'}>Slovak</option>
+             <option value="es" ?selected=${this._config.locale === 'es'}>Spanish</option>
+             <option value="sv" ?selected=${this._config.locale === 'sv'}>Swedish</option>
+             <option value="uk" ?selected=${this._config.locale === 'uk'}>Ukrainian</option>
+             <option value="ko" ?selected=${this._config.locale === 'ko'}>한국어</option>
+           </select>
+         </label>
         </div>
       </div>
 
@@ -728,18 +767,16 @@ class WeatherChartCardEditor extends LitElement {
             </label>
           </div>
 	  <div class="textfield-container">
-          <ha-select
-            naturalMenuWidth
-            fixedMenuPosition
-            label="Precipitation Type (Probability if supported by the weather entity)"
-            .configValue=${'forecast.precipitation_type'}
-            .value=${forecastConfig.precipitation_type}
-            @change=${(e) => this._valueChanged(e, 'forecast.precipitation_type')}
-            @closed=${(ev) => ev.stopPropagation()}
-          >
-            <ha-list-item .value=${'rainfall'}>Rainfall</ha-list-item>
-            <ha-list-item .value=${'probability'}>Probability</ha-list-item>
-          </ha-select>
+          <label>
+            Precipitation Type (Probability if supported by the weather entity)
+            <select
+              class="editor-select"
+              @change=${(e) => this._valueChanged(e, 'forecast.precipitation_type')}
+            >
+              <option value="rainfall" ?selected=${!forecastConfig.precipitation_type || forecastConfig.precipitation_type === 'rainfall'}>Rainfall</option>
+              <option value="probability" ?selected=${forecastConfig.precipitation_type === 'probability'}>Probability</option>
+            </select>
+          </label>
          <div class="switch-container" ?hidden=${forecastConfig.precipitation_type !== 'rainfall'}>
              <ha-switch
                @change="${(e) => this._valueChanged(e, 'forecast.show_probability')}"
@@ -806,33 +843,30 @@ class WeatherChartCardEditor extends LitElement {
         <!-- Units Page -->
         <div class="page-container ${this.currentPage === 'units' ? 'active' : ''}">
           <div class="textfield-container">
-            <ha-select
-              naturalMenuWidth
-              fixedMenuPosition
-              label="Convert pressure to"
-              .configValue=${'units.pressure'}
-              .value=${unitsConfig.pressure}
-              @change=${(e) => this._valueChanged(e, 'units.pressure')}
-              @closed=${(ev) => ev.stopPropagation()}
-            >
-              <ha-list-item .value=${'hPa'}>hPa</ha-list-item>
-              <ha-list-item .value=${'mmHg'}>mmHg</ha-list-item>
-              <ha-list-item .value=${'inHg'}>inHg</ha-list-item>
-            </ha-select>
-            <ha-select
-              naturalMenuWidth
-              fixedMenuPosition
-              label="Convert wind speed to"
-              .configValue=${'units.speed'}
-              .value=${unitsConfig.speed}
-              @change=${(e) => this._valueChanged(e, 'units.speed')}
-              @closed=${(ev) => ev.stopPropagation()}
-            >
-              <ha-list-item .value=${'km/h'}>km/h</ha-list-item>
-              <ha-list-item .value=${'m/s'}>m/s</ha-list-item>
-              <ha-list-item .value=${'Bft'}>Bft</ha-list-item>
-              <ha-list-item .value=${'mph'}>mph</ha-list-item>
-            </ha-select>
+            <label>
+              Convert pressure to
+              <select
+                class="editor-select"
+                @change=${(e) => this._valueChanged(e, 'units.pressure')}
+              >
+                <option value="hPa" ?selected=${!unitsConfig.pressure || unitsConfig.pressure === 'hPa'}>hPa</option>
+                <option value="mmHg" ?selected=${unitsConfig.pressure === 'mmHg'}>mmHg</option>
+                <option value="inHg" ?selected=${unitsConfig.pressure === 'inHg'}>inHg</option>
+              </select>
+            </label>
+            <label>
+              Convert wind speed to
+              <select
+                class="editor-select"
+                @change=${(e) => this._valueChanged(e, 'units.speed')}
+              >
+                <option value="" ?selected=${!unitsConfig.speed}>Home Assistant default</option>
+                <option value="km/h" ?selected=${unitsConfig.speed === 'km/h'}>km/h</option>
+                <option value="m/s" ?selected=${unitsConfig.speed === 'm/s'}>m/s</option>
+                <option value="Bft" ?selected=${unitsConfig.speed === 'Bft'}>Bft</option>
+                <option value="mph" ?selected=${unitsConfig.speed === 'mph'}>mph</option>
+              </select>
+            </label>
           </div>
         </div>
 
